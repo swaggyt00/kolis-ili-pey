@@ -142,7 +142,7 @@ article small,.next{font-size:14px;font-weight:700;opacity:.68}
 dialog{background:#211f25;border:1px solid #fff2;border-radius:28px;padding:30px;width:min(510px,92vw);max-height:88svh;color:white;text-align:center}
 dialog::backdrop{background:#080609d9;backdrop-filter:blur(8px)}
 dialog h2{font-size:38px;margin:5px 28px 20px}
-dialog .circle{position:absolute;top:16px;right:16px;width:36px;height:36px}
+dialog .circle{position:absolute;z-index:1;top:16px;right:16px;width:36px;height:36px}
 dialog ol{text-align:left;padding-left:22px}
 dialog li{margin-bottom:14px;padding-left:5px;font-size:15px}
 dialog li::marker{font-weight:bold;color:var(--pink)}
@@ -381,4 +381,61 @@ body:has(dialog[open]){overflow:hidden}
 @media(hover:hover){
   .extra:hover,.wish:hover{border-color:var(--pink)}
   .deeper:hover,.timer:hover{background:#fff5}
+}
+/* Music controls */
+.musicButton{position:relative}
+.meter{display:none;align-items:center;gap:3px;height:21px}
+.meter i{height:14px;width:3px;background:currentColor;border-radius:4px;animation:pulse .8s ease-in-out infinite alternate}
+.meter i:nth-child(2){height:21px;animation-delay:-.34s}
+.meter i:nth-child(3){height:17px;animation-delay:-.6s}
+.meter i:nth-child(4){height:12px;animation-delay:-.22s}
+@keyframes pulse{from{transform:scaleY(.28)}to{transform:scaleY(1)}}
+body[data-music=playing] .musicButton{color:var(--yellow);border-color:#ffe44b5e}
+body[data-music=playing] .musicButton svg{display:none}
+body[data-music=playing] .meter{display:flex}
+body[data-music=error] .musicButton{color:var(--pink)}
+#mixer{--tint:var(--pink);width:min(418px,92vw);text-align:left;background:#1a181e;padding:26px 26px 8px;box-shadow:0 12px 70px #08050799}
+#mixer[data-track=party]{--tint:var(--yellow)}
+#mixer h2{margin:0 42px 22px 0;font-size:33px}
+#mixer .seg{background:#ffffff0b}
+#mixer .seg button{font-size:15px}
+#mixer .seg [aria-pressed=true]{background:var(--tint)}
+#mixer .small{line-height:1.45;margin:12px 0 22px;color:#c1bbc6}
+.record{display:flex;align-items:center;gap:14px;padding:14px 13px;border-radius:20px;margin-bottom:16px;background:linear-gradient(112deg,color-mix(in srgb,var(--tint) 24%,#201b24),#28232e);border:1px solid #fff1}
+.now{display:grid;gap:5px;flex:1}
+.now b{letter-spacing:-.04em;font-size:17px;line-height:1.1}
+.now small{color:#ded6df;font-size:13px}
+.vinyl{position:relative;width:62px;aspect-ratio:1;border-radius:50%;flex:none;box-shadow:0 4px 11px #0f050c80,inset 0 0 0 1px #fff3;background:
+ radial-gradient(circle,#120f13 4%,transparent 5%,transparent 15%,#17131926 16%,transparent 18%,transparent 31%,#080609 32%,#0d0b10 35%,transparent 36%),
+ repeating-radial-gradient(circle,#0c0a0e00 0px 1px,#090609aa 1.1px 2px),
+ conic-gradient(#101015,#68616d,#101015 26%,#0a090c 53%,#71687a,#101015 81%);animation:spin 6s linear infinite paused}
+.vinyl:after{content:'';position:absolute;inset:29%;border-radius:50%;background:radial-gradient(circle,#120f13 10%,transparent 12%,transparent 51%,#17131926 53%,transparent 56%),conic-gradient(from 25deg,var(--tint),#fffa8a,var(--tint),#fc7167,var(--tint))}
+body[data-music=playing] .vinyl{animation-play-state:running}
+@keyframes spin{to{transform:rotate(1turn)}}
+.transport{width:44px;height:44px;flex-shrink:0;border-radius:50%;color:#19141b;background:var(--tint)}
+.transport svg{width:22px;height:22px;fill:currentColor;stroke-width:2.5px}
+body[data-music=playing] .transport svg{stroke-width:4}
+#mixer label{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
+#percent{color:var(--tint);font-variant-numeric:tabular-nums}
+#volume{width:100%;margin:1px 0 10px;height:42px;cursor:pointer;appearance:none;-webkit-appearance:none;background:linear-gradient(to right,var(--tint) var(--level),#504b56 var(--level)) center / 100% 5px no-repeat;accent-color:var(--tint);touch-action:pan-y}
+#volume::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;border-radius:50%;width:21px;height:21px;background:var(--white);box-shadow:0 1px 6px #0005}
+#volume::-moz-range-thumb{border:0;border-radius:50%;width:21px;height:21px;background:var(--white)}
+#mixer .toggle{font-size:15px;align-items:center;gap:10px}
+#mixer .toggle .ic{color:var(--tint);align-self:center}
+@media(max-width:450px){
+ body:is([data-screen=game],[data-screen=bonus]) nav .help{font-size:0;gap:0;width:39px;padding:0}
+ body:is([data-screen=game],[data-screen=bonus]) .help .ic{display:block}
+}
+@media(max-width:390px){
+ #mixer{padding:21px 18px 6px}
+ .record{gap:11px;padding:12px}
+ .vinyl{width:50px}
+ .now b{font-size:16px}
+}
+@media(max-width:365px){
+ nav .help{font-size:0;gap:0;width:39px;padding:0}
+ nav .help .ic{display:block}
+ .vinyl{width:42px}
+ .now b{font-size:15px}
+ .now small{font-size:12px}
 }

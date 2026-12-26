@@ -1,9 +1,10 @@
-const $=s=>document.querySelector(s), stage=$('main'), dialog=$('dialog');
+const $=s=>document.querySelector(s), stage=$('main'), dialog=$('dialog[aria-labelledby=modalName]');
 const paths={
   arrow:'M3 12h17m-7-7 7 7-7 7',back:'M21 12H4m7-7-7 7 7 7',
   users:'M3 20v-1a6 5 0 0 1 6-5h1a6 5 0 0 1 6 5v1M6 7a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0M16 4q6 3 0 7m2 4q4 1 3 5',
   clock:'M12 7v5l3 2M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0',
   help:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.1',
+  music:'M9 17V5l11-2v12M9 8l11-2M9 17.5A3.5 2.5 0 1 1 2 17.5a3.5 2.5 0 1 1 7 0M20 15.5a3.5 2.5 0 1 1-7 0 3.5 2.5 0 1 1 7 0',
   sound:'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6m3-9q5 6 0 12',
   mute:'M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5',
   close:'M5 5l14 14m0-14L5 19',plus:'M4 12h16M12 4v16',check:'M4 12l5 5 11-11',
@@ -38,9 +39,124 @@ const read=(k,f)=>{
 const write=(k,v)=>{try{localStorage.setItem('afterparty4:'+k,JSON.stringify(v))}catch{}};
 let ballot=null;
 let cfg=defaults(), game=read('active',null), screen='home', sound=read('audio',true), timer, endTime, toastTime;
+let effects=read('effects',true);
+const mixer=$('#mixer');
+const tracks={
+  date:{title:'После полуночи',genre:'R&B · 80 BPM'},
+  party:{title:'До утра',genre:'Дип-хаус · 112 BPM'}
+};
+const prefs=read('music',{});
+const musicSettings={
+  track:['auto','date','party'].includes(prefs.track)?prefs.track:'auto',
+  volume:Number.isFinite(prefs.volume)?Math.min(100,Math.max(0,prefs.volume)):32,
+  enabled:prefs.enabled!==false
+};
+const music=createMusic(updatePlayer);
+let musicMode=null, paused=false;
+const selectedTrack=()=>musicSettings.track==='auto'?(musicMode||game?.config.mode||cfg.mode):musicSettings.track;
+
+function syncMusic(immediate=false){
+  const active=sound&&musicMode&&musicSettings.enabled&&musicSettings.volume>0&&!paused&&!document.hidden;
+  music.set(active?selectedTrack():null,musicSettings.volume,immediate);
+  updatePlayer();
+}
+function musicButton(){
+  return btn('mixer',ic('music')+'<span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>',
+    'circle musicButton','title="Музыка" aria-label="Музыка" aria-haspopup="dialog"');
+}
+function updatePlayer(){
+  const playing=music.status==='playing',loading=music.status==='loading';
+  document.body.dataset.music=music.status;
+  if(!mixer.open)return;
+  const id=selectedTrack();
+  const t=tracks[id];
+  mixer.dataset.track=id;
+  $('#nowPlaying').textContent=t.title;
+  $('#musicStatus').textContent=music.status==='error'?'Нажми ▶, чтобы повторить':
+    !sound?'Звук выключен':loading?'Загружаем…':t.genre;
+  const transport=$('[data-a="transport"]');
+  transport.innerHTML=ic(playing||loading?'pause':'play');
+  transport.setAttribute('aria-label',playing||loading?'Приостановить музыку':'Включить музыку');
+  const volume=$('#volume');
+  volume.value=musicSettings.volume;
+  $('#percent').textContent=musicSettings.volume+'%';
+  volume.style.setProperty('--level',musicSettings.volume+'%');
+  for(const button of mixer.querySelectorAll('[data-a^="track:"]')){
+    button.setAttribute('aria-pressed',String(button.dataset.a==='track:'+musicSettings.track));
+  }
+  $('[data-a="fx"]').setAttribute('aria-checked',String(sound&&effects));
+}
+function openPlayer(){
+  mixer.innerHTML=icon('dismiss','close','Закрыть')+`
+    <h2 id="musicTitle">Музыка</h2>
+    <div class="record">
+      <div class="vinyl" aria-hidden="true"></div>
+      <div class="now"><b id="nowPlaying"></b><small id="musicStatus" role="status"></small></div>
+      ${btn('transport','','transport','aria-label="Включить музыку"')}
+    </div>
+    <div class="seg" role="group" aria-label="Выбор музыки">
+      ${btn('track:auto','Авто')}${btn('track:date','R&B')}${btn('track:party','Хаус')}
+    </div>
+    <p class="small">«Авто» выбирает R&B для свидания и дип-хаус для компании.</p>
+    <label for="volume">Громкость музыки <span id="percent"></span></label>
+    <input id="volume" type="range" min="0" max="100" step="1">
+    ${btn('fx',ic('sound')+'<span>Звуки игры</span><i></i>','toggle','role="switch"')}`;
+  mixer.showModal();
+  updatePlayer();
+}
+function setMaster(value){
+  sound=value;
+  write('audio',sound);
+  if(!sound)fx.stop();
+  topbar();
+}
+function playMusic(){
+  if(!sound)setMaster(true);
+  if(!musicSettings.volume)musicSettings.volume=32;
+  musicMode??=game?.config.mode||cfg.mode;
+  musicSettings.enabled=true;
+}
+function saveMusic(){
+  if(!effects&&(!musicSettings.enabled||!musicSettings.volume))setMaster(false);
+  write('music',musicSettings);
+  syncMusic();
+}
+mixer.addEventListener('input',e=>{
+  if(e.target.id!=='volume')return;
+  musicSettings.volume=e.target.valueAsNumber;
+  if(musicSettings.volume>0)playMusic();
+  saveMusic();
+});
+mixer.addEventListener('click',e=>{
+  if(e.target===mixer){
+    const r=mixer.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)mixer.close();
+    return;
+  }
+  const b=e.target.closest('button');
+  if(!b)return;
+  const [a,k]=b.dataset.a.split(':');
+  if(a==='dismiss'){mixer.close();return}
+  if(a==='fx'){
+    effects=!(sound&&effects);
+    write('effects',effects);
+    if(!sound){
+      musicSettings.enabled=false;
+      setMaster(true);
+    }
+    if(effects)fx.play('lock');else fx.stop();
+  }
+  if(a==='track'){musicSettings.track=k;playMusic()}
+  if(a==='transport'){
+    if(['playing','loading'].includes(music.status))musicSettings.enabled=false;
+    else playMusic();
+  }
+  saveMusic();
+});
+
 function topbar(){
  $('header').innerHTML=btn('logo','<img src="assets/mark.svg" alt="">Afterparty','brand','aria-label="Afterparty, главная"')+
- '<nav>'+btn('help',ic('help')+'Как играть','help')+icon('audio',sound?'sound':'mute',sound?'Выключить звук':'Включить звук')+
+ '<nav>'+btn('help',ic('help')+'Как играть','help')+musicButton()+icon('audio',sound?'sound':'mute',sound?'Выключить весь звук':'Включить звук')+
  (document.fullscreenEnabled?icon('full',document.fullscreenElement?'shrink':'expand',document.fullscreenElement?'Свернуть':'На весь экран'):'')+
  (['game','bonus'].includes(screen)?icon('pause','pause','Пауза'):'')+'</nav>';
 }
@@ -194,6 +310,11 @@ function finish(){
 function render(to=screen,keep=false){
  const scroll=window.scrollY;
  const focus=keep?document.activeElement?.dataset.a:null;
+ const nextMode=to==='home'?null:['game','bonus','finish'].includes(to)?game.config.mode:cfg.mode;
+ if(nextMode!==musicMode){
+   musicMode=nextMode;
+   syncMusic();
+ }
  screen=to;clearInterval(timer);endTime=0;
  document.body.dataset.screen=screen;topbar();
  stage.innerHTML=({home,players,topics,settings,game:play,bonus,finish})[screen]();
@@ -215,6 +336,7 @@ function help(){
   <li><b>Выберите формат</b>«Свидание» — для двоих с флиртом. «Компания» — для 2–12 друзей. Темы и максимальный накал выбираете вместе.</li>
   <li><b>Ход игрока</b>На свидании зачитывайте вопрос тому, чьё имя на экране. В компании читает сам игрок. Рассказали? Жмите «Ответ есть». Хотите подробностей — откройте вопрос вдогонку.</li>
   <li><b>Вместо ответа</b>«Пью» открывает задание. После него можно сделать глоток любого напитка, в том числе воды. Без напитков кнопка называется «Челлендж». Вопрос и задание можно заменить по разу за ход.</li>
+  <li><b>Музыка</b>Нажмите на ноту или движущиеся полоски вверху, чтобы выбрать трек, изменить громкость или оставить только эффекты. Значок динамика выключает весь звук.</li>
   <li><b>По желанию</b>На свидании один раз за уровень можно сверить желания. В компании от трёх человек раз за круг доступен опрос без имён. Игра вернётся к той же карточке.</li>
   </ol><p class="small">18+ · Любую карточку можно пропустить без объяснений. Личные фото и приложения открывает только владелец телефона. Имена и ход партии хранятся в этом браузере до конца игры. Личные ответы не записываются.</p>${go('close','Понятно')}`);
 }
@@ -259,17 +381,28 @@ function soundFor(a){
   if(a==='dare')return game.config.sip?'glass':'flip';
   if(['start','again','boop'].includes(a))return 'deal';
   if(['mode','pause','bonus','toggle'].includes(a))return 'lock';
-  if(!['confirm','audio'].includes(a))return 'tap';
+  if(!['confirm','audio','mixer'].includes(a))return 'tap';
 }
 document.addEventListener('pointerdown',fx.unlock,{once:true});
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]');
- if(!b||b.disabled)return;
+ if(!b||b.disabled||mixer.contains(b))return;
  const [a,k]=b.dataset.a.split(':'),i=Number(k);
  if(dialog.open)dialog.close();
  fx.play(soundFor(a));
  switch(a){
-  case 'audio':sound=!sound;write('audio',sound);if(sound)fx.play('lock');else fx.stop();topbar();notify(sound?'Звук включён':'Звук выключен');break;
+  case 'mixer':openPlayer();break;
+  case 'audio':
+    setMaster(!sound);
+    if(sound){
+      if(!effects&&(!musicSettings.enabled||!musicSettings.volume)){
+        effects=true;write('effects',true);
+      }
+      fx.play('lock');
+    }
+    syncMusic(true);
+    notify(sound?'Звук включён':'Звук выключен');
+    break;
   case 'full':try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Полный экран недоступен')}break;
   case 'boop':if(!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate([{rotate:'0deg'},{rotate:'-10deg',scale:'1.06'},{rotate:'5deg'},{rotate:'0deg'}],{duration:480});break;
   case 'help':help();break;
@@ -322,12 +455,19 @@ function toHome(){
  render('home');
 }
 function pauseGame(){
+ paused=true;syncMusic();
  if(screen==='bonus'){ballot=null;save()}
  const c=game.config;
  modal('Пауза','<p>'+modeName(c)+' · Круг '+(game.round+1)+' из '+c.rounds+'</p><p class="small">'+topicsFor(c).map(d=>d.label).join(' · ')+'</p>'+go('close','Продолжить')+btn('leave','Сохранить и выйти','link')+btn('end','Завершить игру','link'));
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&['game','bonus'].includes(screen)&&!document.fullscreenElement){e.preventDefault();pauseGame()}});
+dialog.addEventListener('close',()=>{
+ if(paused&&!dialog.open){paused=false;syncMusic()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!mixer.open&&['game','bonus'].includes(screen)&&!document.fullscreenElement){e.preventDefault();pauseGame()}});
+window.addEventListener('pagehide',()=>music.set(null,musicSettings.volume,true));
+window.addEventListener('pageshow',()=>syncMusic());
 document.addEventListener('visibilitychange',()=>{
+ syncMusic(document.hidden);
  if(document.hidden&&ballot?.step==='choose'){
    ballot.selected=[];ballot.step='pass';render('bonus');
  }

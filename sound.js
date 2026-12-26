@@ -22,10 +22,11 @@ const fx = (() => {
         }
       }
       if (context.state !== 'running') context.resume().catch(()=>{});
+      return context;
     } catch { buffer = null; }
   }
   function play(type) {
-    if (!type || !sound) return;
+    if (!type || !sound || !effects) return;
     unlock();
     if (!buffer) return;
     const now=context.currentTime;
