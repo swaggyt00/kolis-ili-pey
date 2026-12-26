@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 614 275" fill="#faf8f3">
+<defs>
+<path id="e" d="M0 0H82V26H33V44H77V69H33V88H83V114H0Z"/>
+<path id="i" d="M0 0H32V63L60 0H94V114H62V52L34 114H0Z"/>
+</defs>
+<g transform="translate(22 2) skewX(-10)">
+<path d="M0 0H33V46L59 0H95L60 53L94 114H56L33 66V114H0Z"/>
+<path fill-rule="evenodd" transform="translate(91)" d="M48-2Q96-2 96 57T48 116 0 57 48-2ZM48 25Q34 25 34 57T48 89 62 57 48 25Z"/>
+<path transform="translate(185)" d="M0 114V85Q14 86 15 68L19 0H107V114H74V27H49L47 68Q46 120 0 114Z"/>
+<use href="#i" x="299"/>
+<path transform="translate(399)" d="M93 46H60Q59 25 48 25Q34 25 34 57T48 89Q60 89 60 66H93Q93 116 48 116Q0 116 0 57T48-2Q93-2 93 46Z"/>
+<path transform="translate(498) scale(.91 1)" fill-rule="evenodd" d="M0 0H34V34H49Q99 34 99 74T50 114H0ZM34 59V89H47Q65 89 65 74T47 59Z"/>
+</g>
+<g transform="translate(225 151) skewX(-10) scale(1.27 1.08)" fill="#ff4c94">
+<path d="M0 0H95V114H62V27H33V114H0Z"/>
+<use href="#e" x="102"/><use href="#i" x="191"/>
+<path d="M216-20H234Q236-11 242-11Q250-11 252-20H270Q267-2 242-2T216-20Z" transform="translate(0 -2)"/>
+</g>
+</svg>
